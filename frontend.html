@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Web App Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-2">🚀 AI Web App Generator</h1>
+            <p class="text-lg text-gray-600">Transform your ideas into complete web applications using AI</p>
+        </header>
+
+        <form id="appForm" class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="mb-4">
+                <label for="requirement" class="block text-sm font-medium text-gray-700 mb-2">
+                    Describe your web application:
+                </label>
+                <textarea
+                    id="requirement"
+                    placeholder="e.g., Build a task management app with user authentication, project boards, and team collaboration features..."
+                    class="w-full h-32 p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
+                    required
+                ></textarea>
+            </div>
+            <button
+                type="submit"
+                id="generateBtn"
+                class="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+            >
+                Generate Web App
+            </button>
+        </form>
+
+        <div id="loading" class="hidden bg-blue-50 border border-blue-200 rounded-md p-4 mb-6">
+            <div class="flex items-center">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mr-3"></div>
+                <div>
+                    <h3 class="text-sm font-medium text-blue-800">Generating your web app...</h3>
+                    <p class="text-sm text-blue-700">This may take a few moments.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="error" class="hidden bg-red-50 border border-red-200 rounded-md p-4 mb-6">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-800">Error</h3>
+                    <div id="errorMessage" class="mt-2 text-sm text-red-700"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="results" class="hidden space-y-6">
+            <!-- Results will be populated here -->
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('appForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const requirement = document.getElementById('requirement').value;
+            if (!requirement.trim()) return;
+
+            // Show loading
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('error').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('generateBtn').textContent = 'Generating...';
+
+            try {
+                const response = await fetch('http://localhost:8004/generate-app', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ requirement })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to generate app');
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (err) {
+                document.getElementById('error').classList.remove('hidden');
+                document.getElementById('errorMessage').textContent = err.message;
+            }
+
+            // Hide loading
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('generateBtn').textContent = 'Generate Web App';
+        });
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+
+            // Project Overview
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">📌 Project Overview</h2>
+                    <p class="text-gray-700">${data.overview}</p>
+                </div>
+            `;
+
+            // Tech Stack
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">🧱 Tech Stack</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        ${Object.entries(data.tech_stack).map(([key, value]) => `
+                            <div class="bg-gray-50 p-4 rounded-md">
+                                <h3 class="font-semibold text-gray-900 capitalize">${key}</h3>
+                                <p class="text-gray-600">${value}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Folder Structure
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">📁 Folder Structure</h2>
+                    <div class="code-block">${data.folder_structure}</div>
+                </div>
+            `;
+
+            // Frontend Code
+            const frontendFiles = Object.entries(data.frontend_code);
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">🧩 Frontend Code</h2>
+                    <div class="space-y-4">
+                        ${frontendFiles.slice(0, 3).map(([file, code]) => `
+                            <div class="border border-gray-200 rounded-md">
+                                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                                    <h3 class="font-mono text-sm text-gray-900">${file}</h3>
+                                </div>
+                                <div class="code-block">
+                                    ${code.length > 500 ? code.substring(0, 500) + '...' : code}
+                                </div>
+                            </div>
+                        `).join('')}
+                        ${frontendFiles.length > 3 ? `<p class="text-gray-600 text-sm">... and ${frontendFiles.length - 3} more files</p>` : ''}
+                    </div>
+                </div>
+            `;
+
+            // Backend Code
+            const backendFiles = Object.entries(data.backend_code);
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">🔧 Backend Code</h2>
+                    <div class="space-y-4">
+                        ${backendFiles.slice(0, 3).map(([file, code]) => `
+                            <div class="border border-gray-200 rounded-md">
+                                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                                    <h3 class="font-mono text-sm text-gray-900">${file}</h3>
+                                </div>
+                                <div class="code-block">
+                                    ${code.length > 500 ? code.substring(0, 500) + '...' : code}
+                                </div>
+                            </div>
+                        `).join('')}
+                        ${backendFiles.length > 3 ? `<p class="text-gray-600 text-sm">... and ${backendFiles.length - 3} more files</p>` : ''}
+                    </div>
+                </div>
+            `;
+
+            // Database Schema
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">🗄 Database Schema</h2>
+                    <div class="code-block">${data.database_schema}</div>
+                </div>
+            `;
+
+            // Authentication Flow
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">🔐 Authentication Flow</h2>
+                    <div class="code-block">${data.auth_flow}</div>
+                </div>
+            `;
+
+            // Deployment Guide
+            resultsDiv.innerHTML += `
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">🚀 Deployment Guide</h2>
+                    <div class="code-block">${data.deployment_guide}</div>
+                </div>
+            `;
+
+            resultsDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
